@@ -12,8 +12,27 @@ createdb birds
 psql -X -v ON_ERROR_STOP=1 -f sql/schema.sql
 g++ -std=c++20 -Wall -Wextra C++/main.cpp -lpq -o "$temp/birds"
 "$temp/birds" > result-cpp.txt
-cargo run --manifest-path Rust/Cargo.toml --release --quiet > result-rust.txt
+cargo build --manifest-path Rust/Cargo.toml --target-dir "$temp/target" --release --quiet
+rust="$temp/target/release/lab6"
+"$rust" > result-rust.txt
 diff -u result-cpp.txt result-rust.txt
 cat result-cpp.txt
 "$temp/birds" 9
-cargo run --manifest-path Rust/Cargo.toml --release --quiet -- 4
+"$rust" 4
+# Сверяем каждый запрос отдельно и сопоставляем с полным выводом.
+: > "$temp/combined"
+for i in {1..10}; do
+  "$temp/birds" "$i" > "$temp/cpp"
+  "$rust" "$i" > "$temp/rust"
+  diff -u "$temp/cpp" "$temp/rust"
+  grep -qx "Q$i" "$temp/cpp"
+  cat "$temp/cpp" >> "$temp/combined"
+done
+diff -u result-cpp.txt "$temp/combined"
+echo "OK: all ten queries match"
+# Дополнительная площадка без выходов в одноразовой базе.
+psql -X -v ON_ERROR_STOP=1 -c "INSERT INTO sites VALUES (99, 'Пробный участок', 'лес')"
+"$temp/birds" 2 > "$temp/new-cpp"
+"$rust" 2 > "$temp/new-rust"
+diff -u "$temp/new-cpp" "$temp/new-rust"
+grep -Fx 'Пробный участок | 0' "$temp/new-cpp"
