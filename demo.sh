@@ -10,10 +10,10 @@ pg_ctl -D "$temp/data" -o "-c listen_addresses='' -k $temp -p $PGPORT" -l "$temp
 trap 'pg_ctl -D "$temp/data" -m fast -w stop' EXIT
 createdb birds
 psql -X -v ON_ERROR_STOP=1 -f sql/schema.sql
-g++ -std=c++20 -Wall -Wextra cpp/main.cpp -lpq -o "$temp/birds"
+g++ -std=c++20 -Wall -Wextra C++/main.cpp -lpq -o "$temp/birds"
 "$temp/birds" > result-cpp.txt
-cargo run --manifest-path rust/Cargo.toml --release --quiet > result-rust.txt
+cargo run --manifest-path Rust/Cargo.toml --release --quiet > result-rust.txt
 diff -u result-cpp.txt result-rust.txt
 cat result-cpp.txt
 "$temp/birds" 9
-cargo run --manifest-path rust/Cargo.toml --release --quiet -- 4
+cargo run --manifest-path Rust/Cargo.toml --release --quiet -- 4
